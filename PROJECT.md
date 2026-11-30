@@ -12,6 +12,11 @@ Steps A and B are built (2026-11-27): keep or sell, inventory, collection and pr
 6. Housekeeping: remove the test hooks (`window.__game`, `sim`, the exposed test properties) and the `.claude/launch.json` helper before sharing the game, and decide whether to keep the hidden art gallery (G key).
 Done so far: music, art slice, three mini games, rebuilt mini games, keep and sell, inventory, collection, shop and power-ups, saving, Career, Chill, Master Angler, achievements, night tempo ramp, sound effects.
 
+## Publishing (2026-11-29)
+- Public repo: https://github.com/aidanm20/286_fishingGame (no license yet). The game is live on GitHub Pages at https://aidanm20.github.io/286_fishingGame/, served straight from `index.html` on the `main` branch (the `.nojekyll` file keeps Pages from processing the files).
+- To update the live game: change `src/`, run `node build.mjs` to regenerate `index.html`, commit, and push to `main`. Pages rebuilds on its own, usually within a minute or two.
+- Saves live in each visitor's browser, separately for the live site and for a local `index.html` (they are different addresses), so the live game and a downloaded copy do not share progress.
+- The `.claude/` folder is git-ignored because it holds paths from this computer. Commits use the GitHub private noreply address.
 ## Music (built 2026-11-29)
 - Generated in code (Web Audio), no files. Four tracks: a calm menu theme (72 BPM, C major) that plays on the mode select, planner, results, sort screen and shops; morning (92 BPM, G major, bright plucks and a little shaker); afternoon (100 BPM, D, steady plucks, quieter so the reel timing stays clear); night (a drifting A minor pad with sparse bells and no beat of its own, because the lane game's beat is the rhythm there).
 - Voices: soft pluck, music-box bell, pad, sine bass, shaker. Tracks crossfade over about 1.2 seconds when the game moves between menus and the three mini games, and the music is turned down to about half during a round so sound effects stay clear.
