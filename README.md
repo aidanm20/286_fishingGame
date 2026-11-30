@@ -1,10 +1,16 @@
 # 286_fishingGame
 
+**[Play it now in your browser](https://aidanm20.github.io/286_fishingGame/)**
+
 A cozy, cel-shaded 3D fishing game that runs in the browser from a single file. Built with [three.js](https://threejs.org/) (r149, included in `vendor/`). The art, sound effects and music are all generated in code, so there are no image or audio files.
 
 ## Play it
 
-Download or clone the repo and double-click `index.html`. It works offline and needs nothing installed.
+**Play in your browser: https://aidanm20.github.io/286_fishingGame/**
+
+It runs on GitHub Pages, so there is nothing to install. Your progress is saved in your browser on that site (the same browser and the same address).
+
+To play offline, download or clone the repo and double-click `index.html`. It needs nothing installed.
 
 ## The game
 
