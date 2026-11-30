@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fishing Game</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1B1F4B; }
+  body { font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+  .chip {
+    position: fixed; padding: 8px 16px; border-radius: 999px; font-weight: 700; letter-spacing: .02em;
+    background: rgba(30, 34, 80, .55); backdrop-filter: blur(6px); border: 2px solid rgba(255,255,255,.35);
+    text-shadow: 0 2px 0 rgba(0,0,0,.25);
+  }
+  #title { top: 14px; left: 14px; font-size: 18px; }
+  .btn {
+    font: inherit; font-weight: 700; font-size: 15px; color: #fff; cursor: pointer;
+    padding: 9px 14px; border-radius: 14px; border: 3px solid rgba(255,255,255,.55);
+    background: rgba(40, 46, 104, .75); box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    transition: transform .08s, background .15s;
+  }
+  .btn:hover { background: rgba(70, 80, 160, .85); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .btn.on, .btn.primary { background: #F2A93B; color: #3b2a10; border-color: #fff; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* day planner */
+  #planner {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    width: min(780px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px 14px;
+    border-radius: 20px; background: rgba(28, 32, 76, .78); backdrop-filter: blur(8px);
+    border: 3px solid rgba(255,255,255,.4); box-shadow: 0 6px 0 rgba(0,0,0,.22);
+  }
+  .ph { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-weight: 700; }
+  .ph .day { font-size: 20px; }
+  #energyBar { flex: 1; height: 14px; border-radius: 8px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #energyBar i { display: block; height: 100%; width: 100%; background: #F2A93B; border-radius: 8px; transition: width .3s; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .slot { padding: 10px; border-radius: 14px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); }
+  .slot h3 { margin: 0 0 2px; font-size: 17px; }
+  .slot p { margin: 0; font-weight: 700; color: #FFE08A; font-size: 14px; }
+  .slot small { display: block; opacity: .85; margin: 4px 0 8px; font-size: 12px; line-height: 1.3; }
+  .lens { display: flex; gap: 6px; }
+  .lens .btn { flex: 1; padding: 7px 4px; font-size: 14px; }
+  .pf { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 10px; }
+  #plannerNote { margin-right: auto; font-size: 13px; opacity: .9; }
+  @media (max-height: 640px) { .slot small { display: none; } .ph { margin-bottom: 6px; } #planner { padding: 8px 12px; } .pf { margin-top: 6px; } }
+  @media (max-width: 640px) { .slots { grid-template-columns: 1fr; } .slot small { display: none; } .slot { display: flex; align-items: center; gap: 10px; } .slot > div:first-child { min-width: 110px; } .lens { flex: 1; } }
+
+  /* in-round HUD */
+  #hud { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; }
+  .hcell { min-width: 96px; text-align: center; padding: 4px 16px 6px; border-radius: 16px; background: rgba(28,32,76,.75); border: 3px solid rgba(255,255,255,.45); box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+  .hcell small { display: block; font-size: 11px; letter-spacing: .12em; opacity: .85; }
+  .hcell b { font-size: 30px; line-height: 1.05; }
+  #hTime.low { color: #FF8A8A; animation: pulse .6s infinite alternate; }
+  @keyframes pulse { to { transform: scale(1.12); } }
+  #msg { position: fixed; left: 50%; transform: translateX(-50%); bottom: 28px; padding: 8px 18px; border-radius: 999px; background: rgba(28,32,76,.7); border: 2px solid rgba(255,255,255,.4); font-weight: 700; font-size: 16px; text-align: center; max-width: 92vw; }
+  #dial { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(340px, 74vw); }
+  #lanes { position: fixed; right: max(12px, 4vw); top: 132px; height: min(64vh, 480px); }
+  #audioBar { position: fixed; top: 12px; right: 14px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #audioBar .btn { padding: 5px 10px; font-size: 13px; }
+  #musicVol { width: 96px; accent-color: #F2A93B; }
+  .float { position: fixed; z-index: 20; pointer-events: none; font-weight: 800; font-size: 24px; text-shadow: 0 3px 0 rgba(0,0,0,.35); transform: translate(-50%, -50%); animation: floatUp 1.05s ease-out forwards; }
+  .float.good { color: #FFE27A; } .float.bad { color: #FF7A7A; }
+  @keyframes floatUp { from { opacity: 1; } to { opacity: 0; transform: translate(-50%, -190%); } }
+  #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,60,60,0) 40%, rgba(255,60,60,.55) 100%); }
+  #flash.go { animation: flashOut .5s ease-out; }
+  @keyframes flashOut { from { opacity: 1; } to { opacity: 0; } }
+
+  #countdown { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 0 20px; }
+  #cdTitle { font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  #cdTip { max-width: 520px; margin-top: 6px; font-size: 18px; font-weight: 700; padding: 8px 16px; border-radius: 16px; background: rgba(28,32,76,.7); }
+  #cdNum { font-size: 130px; font-weight: 900; line-height: 1.1; text-shadow: 0 6px 0 rgba(0,0,0,.35); }
+
+  #results { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,12,40,.5); }
+  #results .card { width: min(470px, 92vw); max-height: 86vh; overflow: auto; box-sizing: border-box; padding: 18px 20px; border-radius: 22px; background: rgba(28,32,76,.95); border: 3px solid rgba(255,255,255,.5); box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  #results h2 { margin: 0 0 4px; font-size: 24px; }
+  #results .sub { opacity: .85; margin-bottom: 10px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .stats div { text-align: center; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,.1); }
+  .stats b { display: block; font-size: 26px; } .stats small { font-size: 11px; letter-spacing: .1em; opacity: .85; }
+  .fl { margin: 8px 0 14px; padding: 0; list-style: none; }
+  .fl li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 8px; font-weight: 700; }
+  .fl li:nth-child(odd) { background: rgba(255,255,255,.06); }
+  .r-common { color: #fff; } .r-uncommon { color: #9FE8A8; } .r-rare { color: #8CC8FF; } .r-legendary { color: #FFD45E; }
+
+  .ph { flex-wrap: wrap; }
+  .money { color: #FFE08A; font-size: 18px; }
+  .cp { color: #9FE8A8; font-size: 14px; }
+  .cosrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cos { font: inherit; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 94px; padding: 8px 6px; border-radius: 14px; background: rgba(255,255,255,.08); border: 3px solid rgba(255,255,255,.25); }
+  .cos:hover { background: rgba(255,255,255,.16); }
+  .cos.eq { border-color: #FFD14A; background: rgba(255,209,74,.16); }
+  .cos.locked { opacity: .85; }
+  .cos .sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #1B1F4B; }
+  .cos small { opacity: .9; font-weight: 700; }
+  .pf { flex-wrap: wrap; }
+  #achToasts { position: fixed; right: 14px; top: 132px; z-index: 55; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+  .achToast { width: min(280px, 80vw); box-sizing: border-box; padding: 10px 14px; border-radius: 16px; background: rgba(60,44,12,.94); border: 3px solid #FFD14A; box-shadow: 0 4px 0 rgba(0,0,0,.3), 0 0 16px rgba(255,209,74,.45); animation: achIn .35s ease-out, achOut .4s ease-in 3.4s forwards; }
+  .achToast small { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #FFD14A; }
+  .achToast b { display: block; font-size: 17px; }
+  .achToast span { display: block; font-size: 13px; opacity: .9; }
+  @keyframes achIn { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes achOut { to { transform: translateX(120%); opacity: 0; } }
+  #achBar { height: 12px; border-radius: 8px; background: rgba(255,255,255,.2); overflow: hidden; margin-bottom: 6px; }
+  #achBar i { display: block; height: 100%; width: 0; background: #FFD14A; border-radius: 8px; }
+  .arow { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.05); margin: 5px 0; opacity: .8; }
+  .arow.on { background: rgba(255,209,74,.16); opacity: 1; }
+  .aico { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .arow.on .aico { background: #FFD14A; border-color: #fff; color: #3b2a10; }
+  .ap { font-size: 12px; font-weight: 700; opacity: .85; white-space: nowrap; }
+  .careerBar { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; font-weight: 700; font-size: 14px; }
+  .careerBar b { color: #FFE08A; }
+  #qBar { flex: 1; height: 12px; border-radius: 8px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #qBar i { display: block; height: 100%; width: 0; background: #F2A93B; border-radius: 8px; transition: width .3s; }
+  .lan { display: inline-block; width: 14px; height: 20px; margin-left: 5px; border-radius: 5px 5px 7px 7px; background: #FFC46B; border: 2px solid #1B1F4B; box-shadow: 0 0 9px #FFC46B; vertical-align: middle; }
+  .lan.out { background: #3A3F6B; box-shadow: none; }
+  .lanrow { margin: 4px 0 8px; }
+  .lanrow .lan { width: 20px; height: 28px; margin: 0 6px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .modeCard { font: inherit; color: #fff; cursor: pointer; text-align: left; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.1); border: 3px solid rgba(255,255,255,.4); box-shadow: 0 5px 0 rgba(0,0,0,.25); transition: transform .08s, background .15s; }
+  .modeCard:hover { background: rgba(255,255,255,.2); }
+  .modeCard:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .modeCard b { display: block; font-size: 24px; margin-bottom: 4px; }
+  .modeCard span { display: block; font-size: 14px; line-height: 1.35; opacity: .95; }
+  .modeCard small { display: block; margin-top: 8px; font-weight: 700; color: #FFE08A; }
+  @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }
+  .prestige { color: #C9B8FF; font-size: 14px; }
+  #powerups { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; max-width: calc(100vw - 24px); }
+  .pu { padding: 7px 10px; font-size: 13px; }
+  .pu.active { background: #4FD36B; color: #12301A; border-color: #fff; }
+
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,12,40,.55); z-index: 30; }
+  .card2 { width: min(560px, 94vw); max-height: 90vh; overflow: auto; box-sizing: border-box; padding: 16px 18px; border-radius: 22px; background: rgba(28,32,76,.97); border: 3px solid rgba(255,255,255,.5); box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  .card2 h2 { margin: 0 0 4px; font-size: 24px; }
+  .card2 h3 { margin: 12px 0 4px; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card2 h3 small { font-size: 12px; opacity: .85; font-weight: 600; }
+  .card2 .sub { opacity: .85; margin-bottom: 8px; font-size: 14px; }
+  .card2 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+  .totals { margin-top: 8px; font-weight: 700; color: #FFE08A; }
+  .srow, .shop-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.07); margin: 6px 0; }
+  .srow canvas { width: 84px; height: 48px; flex: none; }
+  .nm { flex: 1; font-weight: 700; }
+  .nm small { display: block; opacity: .8; font-weight: 600; font-size: 12px; }
+  .opts { display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 700; }
+  .opts .btn, .shop-row .btn { padding: 6px 10px; font-size: 13px; }
+  .pips { display: flex; gap: 4px; }
+  .pips i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid #1B1F4B; }
+  .pips i.on { background: #FFD14A; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cell { text-align: center; padding: 6px 4px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 12px; }
+  .cell canvas { width: 100%; height: auto; display: block; }
+  .cell.missing { opacity: .8; }
+  .cell .btn { margin-top: 5px; padding: 4px 8px; font-size: 12px; }
+  .fcard { cursor: pointer; }
+  .fcard:hover { background: rgba(255,255,255,.16); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .tabs .btn { padding: 6px 10px; font-size: 13px; }
+  .invbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; font-weight: 700; font-size: 14px; }
+  .invbar select { font: inherit; padding: 5px 8px; border-radius: 10px; border: 2px solid rgba(255,255,255,.5); background: rgba(40,46,104,.9); color: #fff; }
+  .invbar .btn { padding: 6px 10px; font-size: 13px; }
+  .stats2 { list-style: none; margin: 8px 0; padding: 0; }
+  .stats2 li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 8px; border-radius: 8px; font-size: 14px; }
+  .stats2 li:nth-child(odd) { background: rgba(255,255,255,.07); }
+  .stats2 li span { opacity: .8; } .stats2 li b { text-align: right; }
+  .btn.danger { background: #E2505A; color: #fff; border-color: #fff; }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .srow, .shop-row { flex-wrap: wrap; }
+    .srow canvas { width: 64px; height: 37px; }
+    .srow .nm, .shop-row .nm { min-width: 0; flex: 1 1 140px; }
+    .opts { width: 100%; justify-content: flex-end; }
+    .card2 { padding: 14px; }
+    .actions .btn { flex: 1 1 auto; }
+  }
+
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  .lab { position: absolute; transform: translate(-50%, 0); text-align: center; font-weight: 700; font-size: 15px; white-space: nowrap;
+    padding: 3px 12px 4px; border-radius: 12px; background: rgba(24, 28, 70, .62); }
+  .lab small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+  #galBack { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); }
+  #fallback { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 20px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div class="chip" id="title">Fishing Game</div>
+
+<div id="hud" class="hidden">
+  <div class="hcell"><small>SCORE</small><b id="hScore">0</b></div>
+  <div class="hcell"><small id="hTimeLabel">TIME LEFT</small><b id="hTime">1:00</b></div>
+  <div class="hcell hidden" id="hStreakCell"><small>STREAK <span id="hStreakBonus"></span></small><b id="hStreak">0</b></div>
+</div>
+<div id="audioBar"><button class="btn" id="mute">Sound on</button><button class="btn" id="musicBtn">Music on</button><input type="range" id="musicVol" min="0" max="100" value="60" title="Music volume" aria-label="Music volume"></div>
+<div id="msg" class="hidden"></div>
+<canvas id="dial" width="320" height="190" class="hidden"></canvas>
+<canvas id="lanes" width="360" height="450" class="hidden"></canvas>
+<div id="flash"></div>
+
+<div id="countdown" class="hidden"><div id="cdTitle"></div><div id="cdTip"></div><div id="cdNum"></div></div>
+
+<div id="results" class="hidden"><div class="card">
+  <h2 id="resTitle">Round over</h2>
+  <div class="sub" id="resSub"></div>
+  <div class="stats">
+    <div><b id="resScore">0</b><small>SCORE</small></div>
+    <div><b id="resFish">0</b><small>FISH</small></div>
+    <div><b id="resMiss">0</b><small>MISSES</small></div>
+  </div>
+  <div class="sub" id="resExtra" style="margin:0 0 6px"></div>
+  <ul class="fl" id="resList"></ul>
+  <div style="text-align:right"><button class="btn primary" id="resContinue">Back to the dock</button></div>
+</div></div>
+
+<div id="powerups" class="hidden"></div>
+<div id="achToasts"></div>
+
+<div id="achievements" class="overlay hidden"><div class="card2" style="width:min(640px,94vw)">
+  <h2>Achievements</h2>
+  <div class="sub" id="achSummary"></div>
+  <div id="achBar"><i></i></div>
+  <div id="achList"></div>
+  <div class="actions"><button class="btn primary" id="achClose">Close</button></div>
+</div></div>
+<button class="btn hidden" id="endRoundBtn" style="position:fixed;top:86px;left:50%;transform:translateX(-50%)">End round</button>
+
+<div id="modeSelect" class="overlay" style="z-index:60"><div class="card2" style="width:min(660px,94vw);text-align:center">
+  <h2 style="font-size:32px;margin-bottom:2px">Fishing Game</h2>
+  <div class="sub">Pick how you want to fish. Career is a fresh run every time and pays out career points. Chill keeps your own fish, gear and money between visits. Career points and outfits are shared.</div>
+  <div class="modes">
+    <button class="modeCard" id="modeCareer"><b>Career</b><span>Reach a point quota every day. Each missed quota puts out a lantern, and when all three are out the run ends. Every run starts from scratch, and you earn career points for the Wardrobe.</span><small id="modeCareerInfo"></small></button>
+    <button class="modeCard" id="modeChill"><b>Chill</b><span>No quota, no strikes, no time penalty and no limit. Fish as long as you like, and end the round whenever you want.</span><small id="modeChillInfo"></small></button>
+  </div>
+  <div style="margin-top:14px"><span class="money" id="modeCP" style="margin-right:12px"></span><button class="btn" id="btnWardrobe2">Wardrobe</button></div>
+</div></div>
+
+<div id="wardrobe" class="overlay hidden" style="z-index:70"><div class="card2" style="width:min(660px,94vw)">
+  <h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>Wardrobe</span><span class="money" id="wardCP"></span></h2>
+  <div class="sub">You earn career points when a Career run ends. Outfits and colors work in both modes.</div>
+  <div class="sub" id="wardNote" style="color:#9FE8A8;min-height:1.2em"></div>
+  <div id="wardList"></div>
+  <div class="actions"><button class="btn primary" id="wardClose">Close</button></div>
+</div></div>
+
+<div id="dayEnd" class="overlay hidden" style="z-index:45"><div class="card2" style="width:min(420px,94vw);text-align:center">
+  <h2 id="deTitle"></h2>
+  <div class="sub" id="deSub"></div>
+  <div class="lanrow" id="deLanterns"></div>
+  <ul class="stats2" id="deStats" style="text-align:left"></ul>
+  <div class="sub" id="deNote"></div>
+  <div class="actions"><button class="btn primary" id="deBtn">Next day</button></div>
+</div></div>
+
+<div id="win" class="overlay hidden" style="z-index:50"><div class="card2" style="width:min(460px,94vw);text-align:center">
+  <h2 style="font-size:30px;color:#FFD45E">Master Angler!</h2>
+  <div class="sub">You hold every species in the collection. The whole lake knows your name.</div>
+  <ul class="stats2" id="winStats" style="text-align:left"></ul>
+  <div class="actions" style="justify-content:center"><button class="btn primary" id="winBtn">Keep fishing</button></div>
+</div></div>
+
+<div id="sortScreen" class="overlay hidden"><div class="card2">
+  <h2>Sort your catch</h2>
+  <div class="sub">Everything you keep goes into your inventory, where you can look at each fish and sell it any time. Use - to sell some now (your best fish are kept first). A new species goes into your collection.</div>
+  <div id="sortList"></div>
+  <div class="totals" id="sortTotals"></div>
+  <div class="actions">
+    <button class="btn" id="sortKeepNew">Keep 1 of each new, sell the rest</button>
+    <button class="btn" id="sortKeepAll">Keep everything</button>
+    <button class="btn" id="sortSellAll">Sell everything</button>
+    <button class="btn primary" id="sortConfirm">Done</button>
+  </div>
+</div></div>
+
+<div id="shop" class="overlay hidden"><div class="card2">
+  <h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>Shop</span><span class="money" id="shopMoney">$0</span></h2>
+  <div id="shopList"></div>
+  <div class="actions"><button class="btn primary" id="shopClose">Close</button></div>
+</div></div>
+
+<div id="inventory" class="overlay hidden"><div class="card2" style="width:min(760px,94vw)">
+  <h2>Inventory</h2>
+  <div class="sub" id="invSummary"></div>
+  <div class="tabs" id="invTabs"></div>
+  <div class="invbar">
+    <label>Sort by <select id="invSort"><option value="new">Newest</option><option value="value">Best value</option><option value="rarity">Rarity</option></select></label>
+    <button class="btn" id="invSellDup">Sell duplicates (keep best of each)</button>
+  </div>
+  <div class="sub" id="invNote" style="color:#9FE8A8;min-height:1.2em"></div>
+  <div class="grid" id="invGrid"></div>
+  <div class="actions"><button class="btn primary" id="invClose">Close</button></div>
+</div></div>
+
+<div id="fishDetail" class="overlay hidden" style="z-index:40"><div class="card2" style="width:min(420px,94vw)">
+  <h2 id="detailName"></h2>
+  <div class="sub" id="detailSub"></div>
+  <canvas id="detailIcon" width="336" height="192" style="width:100%;border-radius:14px;background:rgba(255,255,255,.07)"></canvas>
+  <ul class="stats2" id="detailStats"></ul>
+  <div class="sub" id="detailTip" style="color:#FFE08A"></div>
+  <div class="actions">
+    <button class="btn" id="detailPrev">&lt; Prev</button>
+    <span id="detailSell"></span>
+    <button class="btn" id="detailNext">Next &gt;</button>
+    <button class="btn primary" id="detailClose">Close</button>
+  </div>
+</div></div>
+
+<div id="collection" class="overlay hidden"><div class="card2" style="width:min(760px,94vw)">
+  <h2>Collection</h2>
+  <div class="sub" id="colSummary"></div>
+  <div class="sub" style="color:#FFE08A;margin-top:-4px">The collection shows the species you are holding. Sell your last fish of a species from the Inventory and it leaves the collection, with its prestige.</div>
+  <div id="colList"></div>
+  <div class="actions"><button class="btn" id="resetSave">Erase save</button><button class="btn primary" id="colClose">Close</button></div>
+</div></div>
+
+<div id="planner">
+  <div class="ph">
+    <span class="day" id="dayLabel">Day 1</span>
+    <span class="money" id="moneyTxt">$0</span>
+    <span class="prestige" id="prestigeTxt">Prestige 0</span>
+    <span class="cp" id="cpTxt">0 career points</span>
+    <div id="energyBar"><i></i></div>
+    <span id="energyTxt">3:00 energy</span>
+  </div>
+  <div class="careerBar" id="careerBar">
+    <span>Today's quota <b id="qTxt">0 / 400</b></span>
+    <div id="qBar"><i></i></div>
+    <span id="lanterns" title="Lanterns left: every missed quota puts one out, and the run ends when all three are out"></span>
+  </div>
+  <div class="slots">
+    <div class="slot" data-slot="morning">
+      <div><h3>Morning</h3><p>Leaping fish</p><small>Move the boat under the jumping fish.</small></div>
+      <div class="lens"><button class="btn" data-len="60">1 min</button><button class="btn" data-len="120">2 min</button><button class="btn" data-len="180">3 min</button><button class="btn primary chillGo hidden" data-len="0">Go fishing</button></div>
+    </div>
+    <div class="slot" data-slot="afternoon">
+      <div><h3>Afternoon</h3><p>Spinning reel</p><small>Click when the needle is in the green.</small></div>
+      <div class="lens"><button class="btn" data-len="60">1 min</button><button class="btn" data-len="120">2 min</button><button class="btn" data-len="180">3 min</button><button class="btn primary chillGo hidden" data-len="0">Go fishing</button></div>
+    </div>
+    <div class="slot" data-slot="night">
+      <div><h3>Night</h3><p>Glowing lanes</p><small>Hit the keys as the fish reach the lantern.</small></div>
+      <div class="lens"><button class="btn" data-len="60">1 min</button><button class="btn" data-len="120">2 min</button><button class="btn" data-len="180">3 min</button><button class="btn primary chillGo hidden" data-len="0">Go fishing</button></div>
+    </div>
+  </div>
+  <div class="pf">
+    <span id="plannerNote"></span>
+    <button class="btn hidden" id="btnGallery">Art gallery</button>
+    <button class="btn" id="btnMode">Switch mode</button>
+    <button class="btn" id="btnWardrobe">Wardrobe</button>
+    <button class="btn" id="btnRetire">Retire run</button>
+    <button class="btn" id="btnInventory">Inventory</button>
+    <button class="btn" id="btnAch">Achievements</button>
+    <button class="btn" id="btnShop">Shop</button>
+    <button class="btn" id="btnCollection">Collection</button>
+    <button class="btn" id="endDay">End day</button>
+  </div>
+</div>
+<button class="btn hidden" id="galBack">Back</button>
+
+<div id="fallback">Your browser could not start 3D graphics (WebGL). Try a different browser.</div>
+<script>
+/*__THREE__*/
+</script>
+<script>
+/*__GAME__*/
+</script>
+</body>
+</html>

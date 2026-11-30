@@ -1,0 +1,2 @@
+# keep files byte-for-byte the same on every computer (the bundled three.js is inlined into index.html)
+* text=auto eol=lf
