@@ -431,27 +431,19 @@ const rodTip = new T.Object3D();
 const fisherHead = new T.Group();
 {
   const fur = mat('#F2F7FC'), pink = mat('#F2B3BC'), nose = mat('#2B2A3C'), eyeM = mat('#2B2A3C');
-  const coat = mat('#F4B22E'), coatDark = mat('#D98A1F'), hatM = mat('#F7CB3E'), band = mat('#D9503A'), dark = mat('#2B2A4C');
+  const dark = mat('#2B2A4C');
   const f = new T.Group();
-  COS.coat = coat; COS.coatDark = coatDark; COS.hat = hatM; COS.band = band;
   const sph = (r, m, x, y, z, sx, sy, sz) => {
     const me = mesh(ico(r, 1), m, x, y, z);
     me.scale.set(sx || 1, sy || 1, sz || 1);
     return me;
   };
-  const coatG = new T.Group(), hatG = new T.Group(), earG = new T.Group();
+  const earG = new T.Group();
 
   // body: pear shape, wide at the bottom, with a round tail
   f.add(sph(0.52, fur, -0.46, 0.66, 0, 0.92, 1.0, 1.0));
   f.add(sph(0.43, fur, -0.44, 1.12, 0, 0.88, 0.95, 1.0));
   f.add(sph(0.13, fur, -0.98, 0.5, 0));
-  // optional raincoat: a shell over the body
-  coatG.add(sph(0.55, coat, -0.46, 0.72, 0, 0.93, 0.88, 1.03));
-  coatG.add(sph(0.45, coat, -0.44, 1.12, 0, 0.9, 0.88, 1.03));
-  coatG.add(mesh(new T.CylinderGeometry(0.34, 0.4, 0.1, 14), coatDark, -0.42, 1.44, 0));
-  [[1.2, -0.17], [0.98, -0.12], [0.76, -0.13]].forEach((p) => coatG.add(sph(0.035, dark, p[1], p[0], 0)));
-  f.add(coatG);
-
   // head: big, merges into the shoulders (no neck), turned toward the camera
   fisherHead.position.set(-0.4, 1.62, 0);
   fisherHead.rotation.y = -0.45;
@@ -465,14 +457,6 @@ const fisherHead = new T.Group();
     earG.add(sph(0.08, pink, -0.04, 0.41, s * 0.3, 0.5, 0.95, 0.9));
   });
   H.add(earG);
-  // optional beanie (hides the ears)
-  hatG.add(sph(0.43, hatM, 0, 0.25, 0, 1.0, 0.7, 1.08));
-  const hb = mesh(new T.TorusGeometry(0.42, 0.06, 8, 24), band, 0, 0.16, 0);
-  hb.rotation.x = Math.PI / 2;
-  hb.scale.set(1, 1.07, 1);
-  hatG.add(hb);
-  hatG.add(sph(0.1, band, 0, 0.57, 0));
-  H.add(hatG);
   f.add(H);
 
   // stubby legs and round feet
@@ -490,8 +474,6 @@ const fisherHead = new T.Group();
     f.add(limb(a[1], a[2], 0.12, 0.11, fur));
     f.add(sph(0.13, fur, a[1][0], a[1][1], a[1][2]));
     f.add(sph(0.12, fur, a[2][0] + 0.03, a[2][1] + 0.02, a[2][2]));
-    coatG.add(limb(a[0], a[1], 0.16, 0.14, coat));
-    coatG.add(sph(0.15, coat, a[1][0], a[1][1], a[1][2]));
   });
 
   // rod and reel
@@ -501,7 +483,6 @@ const fisherHead = new T.Group();
   rodTip.position.set(2.7, 2.75, 0.3);
   f.add(rodTip);
 
-  COS.setWear = (coatOn, hatOn) => { coatG.visible = coatOn; hatG.visible = hatOn; earG.visible = !hatOn; };
   f.scale.setScalar(1.1);
   addOutlines(f, 1.25);
   boatTilt.add(f);
@@ -2978,7 +2959,7 @@ function renderAchievements() {
 function showAchievements() { renderAchievements(); $('achievements').classList.remove('hidden'); }
 
 /* ---- cosmetics: bought with career points, shared by Career and Chill ---- */
-// v holds the colors: boat [body, lower hull], coat [coat, darker trim], hat [hat, band], the rest a single color.
+// v holds the colors: boat [body, lower hull], the rest a single color.
 const COSMETICS = {
   boat: { name: 'Boat paint', items: [
     { id: 'terracotta', name: 'Terracotta', cost: 0,   v: ['#D2703F', '#A9532F'] },
@@ -2987,20 +2968,6 @@ const COSMETICS = {
     { id: 'rose',       name: 'Rose',       cost: 120, v: ['#E8758A', '#B9506A'] },
     { id: 'midnight',   name: 'Midnight',   cost: 200, v: ['#4A4F9A', '#30346F'] },
     { id: 'gold',       name: 'Gold',       cost: 400, v: ['#E5B93C', '#B38A22'] } ] },
-  coat: { name: 'Raincoat', items: [
-    { id: 'none',   name: 'Bare fur',     cost: 0,   v: null },
-    { id: 'yellow', name: 'Sunny yellow', cost: 60,   v: ['#F4B22E', '#D98A1F'] },
-    { id: 'red',    name: 'Red',          cost: 80,  v: ['#E0524A', '#B53A34'] },
-    { id: 'green',  name: 'Green',        cost: 80,  v: ['#4FB36B', '#37894F'] },
-    { id: 'blue',   name: 'Blue',         cost: 120, v: ['#4E7FD0', '#3A60A3'] },
-    { id: 'purple', name: 'Purple',       cost: 200, v: ['#8B5CD6', '#6B43AD'] } ] },
-  hat: { name: 'Beanie', items: [
-    { id: 'none',  name: 'No hat', cost: 0,   v: null },
-    { id: 'sunny', name: 'Sunny',  cost: 40,   v: ['#F7CB3E', '#D9503A'] },
-    { id: 'red',   name: 'Red',    cost: 60,  v: ['#E0524A', '#F7CB3E'] },
-    { id: 'blue',  name: 'Blue',   cost: 60,  v: ['#4E7FD0', '#F7CB3E'] },
-    { id: 'green', name: 'Green',  cost: 80,  v: ['#4FB36B', '#F7CB3E'] },
-    { id: 'night', name: 'Night',  cost: 150, v: ['#2F3358', '#FFC46B'] } ] },
   lantern: { name: 'Lantern glow', items: [
     { id: 'amber', name: 'Amber', cost: 0,   v: ['#FFC46B'] },
     { id: 'teal',  name: 'Teal',  cost: 100, v: ['#6FE3D0'] },
@@ -3026,10 +2993,6 @@ const cosOwned = (cat, it) => it.cost === 0 || !!(S.cosOwned[cat] && S.cosOwned[
 function cosNetColor() { return cosItem('net').v[0]; }
 function applyCosmetics() {
   const b = cosItem('boat').v; COS.paintHull(b[0], b[1]);
-  const c = cosItem('coat').v, h = cosItem('hat').v;
-  if (c) { COS.coat.color.set(c[0]); COS.coatDark.color.set(c[1]); }
-  if (h) { COS.hat.color.set(h[0]); COS.band.color.set(h[1]); }
-  COS.setWear(!!c, !!h);
   const l = cosItem('lantern').v[0]; lanternMat.emissive.set(l); lanternGlow.material.color.set(l); lanternLight.color.set(l);
   COS.bobberTop.color.set(cosItem('bobber').v[0]);
 }
