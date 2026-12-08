@@ -797,12 +797,12 @@ const lanternGlow = glowSprite('#FFC46B', 3.2, 0);
 lanternGlow.position.set(-1.45, 1.68, 0);
 boatTilt.add(lanternGlow);
 
-/* fisherman */
+/* fisherman: a chubby polar bear (see the reference photos: big round head, no neck, bead eyes, tiny nose) */
 const rodTip = new T.Object3D();
 const fisherHead = new T.Group();
 {
-  const skin = mat('#F6C9A0'), coat = mat('#F4B22E'), coatDark = mat('#D98A1F'), pants = mat('#35547F'), boots = mat('#2A2D58');
-  const hatM = mat('#F7CB3E'), band = mat('#D9503A'), beardM = mat('#F4F1EA'), dark = mat('#2B2A4C'), cheek = mat('#F29A8A'), white = mat('#FFFFFF');
+  const fur = mat('#F2F7FC'), pink = mat('#F2B3BC'), nose = mat('#2B2A3C'), eyeM = mat('#2B2A3C');
+  const coat = mat('#F4B22E'), coatDark = mat('#D98A1F'), hatM = mat('#F7CB3E'), band = mat('#D9503A'), dark = mat('#2B2A4C');
   const f = new T.Group();
   COS.coat = coat; COS.coatDark = coatDark; COS.hat = hatM; COS.band = band;
   const sph = (r, m, x, y, z, sx, sy, sz) => {
@@ -810,62 +810,59 @@ const fisherHead = new T.Group();
     me.scale.set(sx || 1, sy || 1, sz || 1);
     return me;
   };
+  const coatG = new T.Group(), hatG = new T.Group(), earG = new T.Group();
 
-  // body: rounded raincoat with a flared hem, collar, neck and buttons
-  f.add(sph(0.46, coat, -0.46, 0.98, 0, 0.82, 1.0, 0.92));
-  f.add(sph(0.38, coat, -0.46, 0.64, 0, 0.98, 0.62, 1.0));
-  f.add(mesh(new T.CylinderGeometry(0.2, 0.27, 0.14, 14), coatDark, -0.4, 1.38, 0));
-  f.add(mesh(new T.CylinderGeometry(0.11, 0.12, 0.2, 10), skin, -0.38, 1.5, 0));
-  [[1.18, -0.115], [0.98, -0.085], [0.78, -0.115]].forEach((b) => f.add(sph(0.036, dark, b[1], b[0], 0)));
+  // body: pear shape, wide at the bottom, with a round tail
+  f.add(sph(0.52, fur, -0.46, 0.66, 0, 0.92, 1.0, 1.0));
+  f.add(sph(0.43, fur, -0.44, 1.12, 0, 0.88, 0.95, 1.0));
+  f.add(sph(0.13, fur, -0.98, 0.5, 0));
+  // optional raincoat: a shell over the body
+  coatG.add(sph(0.55, coat, -0.46, 0.72, 0, 0.93, 0.88, 1.03));
+  coatG.add(sph(0.45, coat, -0.44, 1.12, 0, 0.9, 0.88, 1.03));
+  coatG.add(mesh(new T.CylinderGeometry(0.34, 0.4, 0.1, 14), coatDark, -0.42, 1.44, 0));
+  [[1.2, -0.17], [0.98, -0.12], [0.76, -0.13]].forEach((p) => coatG.add(sph(0.035, dark, p[1], p[0], 0)));
+  f.add(coatG);
 
-  // head group: turned a little toward the camera so the face reads
-  fisherHead.position.set(-0.36, 1.76, 0);
+  // head: big, merges into the shoulders (no neck), turned toward the camera
+  fisherHead.position.set(-0.4, 1.62, 0);
   fisherHead.rotation.y = -0.45;
   const H = fisherHead;
-  H.add(sph(0.34, skin, 0, 0, 0, 1.0, 1.0, 0.96));
-  H.add(sph(0.095, skin, 0.335, -0.04, 0));                       // nose
-  H.add(sph(0.065, skin, -0.03, -0.01, 0.325, 0.7, 1, 0.5));      // ears
-  H.add(sph(0.065, skin, -0.03, -0.01, -0.325, 0.7, 1, 0.5));
+  H.add(sph(0.47, fur, 0, 0, 0, 1.0, 0.92, 1.05));
+  H.add(sph(0.14, fur, 0.4, -0.11, 0, 1.0, 0.8, 0.95));                // small muzzle
+  H.add(sph(0.052, nose, 0.53, -0.04, 0, 1.0, 0.75, 1.25));           // tiny nose
   [-1, 1].forEach((s) => {
-    H.add(sph(0.082, white, 0.27, 0.07, s * 0.155));              // eyes
-    H.add(sph(0.046, dark, 0.335, 0.07, s * 0.162));
-    H.add(sph(0.015, white, 0.352, 0.09, s * 0.17));
-    const brow = mesh(new T.BoxGeometry(0.11, 0.04, 0.07), beardM, 0.27, 0.19, s * 0.155);
-    brow.rotation.x = s * 0.35;
-    H.add(brow);
-    H.add(sph(0.06, cheek, 0.25, -0.08, s * 0.21, 1, 0.7, 0.5));  // cheeks
-    H.add(sph(0.1, beardM, 0.31, -0.115, s * 0.075, 1, 0.6, 1));  // moustache
+    H.add(sph(0.047, eyeM, 0.4, 0.06, s * 0.21, 0.7, 1.15, 1));        // wide-set bead eyes
+    earG.add(sph(0.13, fur, -0.1, 0.4, s * 0.3, 0.85, 1, 1));          // round ears
+    earG.add(sph(0.08, pink, -0.04, 0.41, s * 0.3, 0.5, 0.95, 0.9));
   });
-  H.add(sph(0.27, beardM, 0.1, -0.28, 0, 1.0, 1.1, 0.98));         // beard
-  H.add(sph(0.2, beardM, 0.25, -0.4, 0));
-  [-1, 1].forEach((s) => H.add(sph(0.16, beardM, 0.04, -0.14, s * 0.26)));
-  // floppy rain hat
-  const brim = mesh(new T.CylinderGeometry(0.56, 0.58, 0.06, 20), hatM, 0.02, 0.27, 0);
-  brim.rotation.z = -0.1;
-  H.add(brim);
-  H.add(sph(0.31, hatM, 0, 0.4, 0, 1.0, 0.78, 1.0));
-  const hb = mesh(new T.TorusGeometry(0.31, 0.04, 8, 22), band, 0, 0.32, 0);
+  H.add(earG);
+  // optional beanie (hides the ears)
+  hatG.add(sph(0.43, hatM, 0, 0.25, 0, 1.0, 0.7, 1.08));
+  const hb = mesh(new T.TorusGeometry(0.42, 0.06, 8, 24), band, 0, 0.16, 0);
   hb.rotation.x = Math.PI / 2;
-  H.add(hb);
+  hb.scale.set(1, 1.07, 1);
+  hatG.add(hb);
+  hatG.add(sph(0.1, band, 0, 0.57, 0));
+  H.add(hatG);
   f.add(H);
 
-  // legs and boots
+  // stubby legs and round feet
   [-1, 1].forEach((s) => {
-    f.add(limb([-0.5, 0.58, s * 0.17], [0.05, 0.7, s * 0.18], 0.13, 0.11, pants));
-    f.add(limb([0.05, 0.7, s * 0.18], [0.2, 0.22, s * 0.18], 0.11, 0.095, pants));
-    f.add(mesh(new T.BoxGeometry(0.36, 0.15, 0.19), boots, 0.3, 0.17, s * 0.18));
+    f.add(limb([-0.46, 0.4, s * 0.22], [-0.1, 0.2, s * 0.22], 0.2, 0.17, fur));
+    f.add(sph(0.17, fur, 0.0, 0.14, s * 0.22, 1.35, 0.7, 1.05));
   });
 
-  // arms: shoulders, sleeves, cuffs, mitten hands
-  [-1, 1].forEach((s) => f.add(sph(0.17, coat, -0.46, 1.24, s * 0.36)));
-  const near = [[-0.46, 1.24, 0.36], [-0.12, 1.0, 0.47], [0.17, 1.1, 0.27]];
-  const far = [[-0.46, 1.24, -0.36], [-0.2, 0.92, -0.2], [0.09, 1.06, 0.15]];
+  // arms hold the rod: fur arms with optional sleeves and round paws
+  [-1, 1].forEach((s) => f.add(sph(0.18, fur, -0.46, 1.1, s * 0.4)));
+  const near = [[-0.46, 1.1, 0.4], [-0.12, 0.98, 0.5], [0.17, 1.1, 0.27]];
+  const far = [[-0.46, 1.1, -0.4], [-0.2, 0.92, -0.22], [0.09, 1.06, 0.15]];
   [near, far].forEach((a) => {
-    f.add(limb(a[0], a[1], 0.12, 0.105, coat));
-    f.add(limb(a[1], a[2], 0.105, 0.09, coat));
-    f.add(sph(0.12, coat, a[1][0], a[1][1], a[1][2]));
-    f.add(sph(0.1, coatDark, a[2][0], a[2][1], a[2][2]));
-    f.add(sph(0.105, skin, a[2][0] + 0.06, a[2][1] + 0.03, a[2][2] + (a === near ? -0.01 : 0.02)));
+    f.add(limb(a[0], a[1], 0.14, 0.12, fur));
+    f.add(limb(a[1], a[2], 0.12, 0.11, fur));
+    f.add(sph(0.13, fur, a[1][0], a[1][1], a[1][2]));
+    f.add(sph(0.12, fur, a[2][0] + 0.03, a[2][1] + 0.02, a[2][2]));
+    coatG.add(limb(a[0], a[1], 0.16, 0.14, coat));
+    coatG.add(sph(0.15, coat, a[1][0], a[1][1], a[1][2]));
   });
 
   // rod and reel
@@ -875,6 +872,7 @@ const fisherHead = new T.Group();
   rodTip.position.set(2.7, 2.75, 0.3);
   f.add(rodTip);
 
+  COS.setWear = (coatOn, hatOn) => { coatG.visible = coatOn; hatG.visible = hatOn; earG.visible = !hatOn; };
   f.scale.setScalar(1.1);
   addOutlines(f, 1.25);
   boatTilt.add(f);
@@ -3361,13 +3359,15 @@ const COSMETICS = {
     { id: 'midnight',   name: 'Midnight',   cost: 200, v: ['#4A4F9A', '#30346F'] },
     { id: 'gold',       name: 'Gold',       cost: 400, v: ['#E5B93C', '#B38A22'] } ] },
   coat: { name: 'Raincoat', items: [
-    { id: 'yellow', name: 'Sunny yellow', cost: 0,   v: ['#F4B22E', '#D98A1F'] },
+    { id: 'none',   name: 'Bare fur',     cost: 0,   v: null },
+    { id: 'yellow', name: 'Sunny yellow', cost: 60,   v: ['#F4B22E', '#D98A1F'] },
     { id: 'red',    name: 'Red',          cost: 80,  v: ['#E0524A', '#B53A34'] },
     { id: 'green',  name: 'Green',        cost: 80,  v: ['#4FB36B', '#37894F'] },
     { id: 'blue',   name: 'Blue',         cost: 120, v: ['#4E7FD0', '#3A60A3'] },
     { id: 'purple', name: 'Purple',       cost: 200, v: ['#8B5CD6', '#6B43AD'] } ] },
-  hat: { name: 'Hat', items: [
-    { id: 'sunny', name: 'Sunny',  cost: 0,   v: ['#F7CB3E', '#D9503A'] },
+  hat: { name: 'Beanie', items: [
+    { id: 'none',  name: 'No hat', cost: 0,   v: null },
+    { id: 'sunny', name: 'Sunny',  cost: 40,   v: ['#F7CB3E', '#D9503A'] },
     { id: 'red',   name: 'Red',    cost: 60,  v: ['#E0524A', '#F7CB3E'] },
     { id: 'blue',  name: 'Blue',   cost: 60,  v: ['#4E7FD0', '#F7CB3E'] },
     { id: 'green', name: 'Green',  cost: 80,  v: ['#4FB36B', '#F7CB3E'] },
@@ -3397,8 +3397,10 @@ const cosOwned = (cat, it) => it.cost === 0 || !!(S.cosOwned[cat] && S.cosOwned[
 function cosNetColor() { return cosItem('net').v[0]; }
 function applyCosmetics() {
   const b = cosItem('boat').v; COS.paintHull(b[0], b[1]);
-  const c = cosItem('coat').v; COS.coat.color.set(c[0]); COS.coatDark.color.set(c[1]);
-  const h = cosItem('hat').v; COS.hat.color.set(h[0]); COS.band.color.set(h[1]);
+  const c = cosItem('coat').v, h = cosItem('hat').v;
+  if (c) { COS.coat.color.set(c[0]); COS.coatDark.color.set(c[1]); }
+  if (h) { COS.hat.color.set(h[0]); COS.band.color.set(h[1]); }
+  COS.setWear(!!c, !!h);
   const l = cosItem('lantern').v[0]; lanternMat.emissive.set(l); lanternGlow.material.color.set(l); lanternLight.color.set(l);
   COS.bobberTop.color.set(cosItem('bobber').v[0]);
 }
@@ -3412,7 +3414,7 @@ function renderWardrobe() {
     def.items.forEach((it) => {
       const owned = cosOwned(cat, it), eq = S.cosEq[cat] === it.id;
       const b = document.createElement('button'); b.className = 'cos' + (eq ? ' eq' : '') + (owned ? '' : ' locked');
-      const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = it.v[0];
+      const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = it.v ? it.v[0] : '#F2F7FC';
       const nm = document.createElement('b'); nm.textContent = it.name;
       const st = document.createElement('small'); st.textContent = eq ? 'Equipped' : (owned ? 'Equip' : it.cost + ' points');
       b.append(sw, nm, st);
