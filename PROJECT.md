@@ -5,29 +5,25 @@ Steps A and B are built (2026-11-27): keep or sell, inventory, collection and pr
 
 ## Tasks ahead (updated 2026-11-29)
 1. Balance: a first bot-based pass is done (see "Balance pass"). It still needs the owner's hands-on feel for the quota curve, run length, shop prices, junk and decoy frequency, and the night accuracy thresholds.
-2. Music: first version built (see "Music"). It needs the owner's ears for the mood, tempos, mix and volume; a results jingle was left out.
+2. Music: one quiet loop (see "Music"). It needs the owner's ears; a second loop for rounds could be added later.
 3. Art polish still open from the art review: bigger and more exciting fish in the main scene, set dressing (a lighthouse or island, birds, boat details), a vignette and color grading. The fisherman stays generated.
 4. Small screens and touch: the planner overflows at very narrow widths (seen around 270 px), the morning boost has no touch control, and nothing has been tried on a real phone.
 5. Hands-on testing: everything so far was tested by script on a slow software-rendered preview, so real frame rate, sound, and feel still need a play-through, and any bugs that turns up.
 6. Housekeeping: remove the test hooks (`window.__game`, `sim`, the exposed test properties) and the `.claude/launch.json` helper before sharing the game, and decide whether to keep the hidden art gallery (G key).
-Done so far: music, art slice, three mini games, rebuilt mini games, keep and sell, inventory, collection, shop and power-ups, saving, Career, Chill, Master Angler, achievements, night tempo ramp, sound effects.
+Done so far: art slice, three mini games, rebuilt mini games, keep and sell, inventory, collection, shop and power-ups, saving, Career, Chill, Master Angler, achievements, night tempo ramp, sound effects.
 
 ## Publishing (2026-11-29)
 - Public repo: https://github.com/aidanm20/286_fishingGame (no license yet). The game is live on GitHub Pages at https://aidanm20.github.io/286_fishingGame/, served straight from `index.html` on the `main` branch (the `.nojekyll` file keeps Pages from processing the files).
 - To update the live game: change `src/`, run `node build.mjs` to regenerate `index.html`, commit, and push to `main`. Pages rebuilds on its own, usually within a minute or two.
 - Saves live in each visitor's browser, separately for the live site and for a local `index.html` (they are different addresses), so the live game and a downloaded copy do not share progress.
 - The `.claude/` folder is git-ignored because it holds paths from this computer. Commits use the GitHub private noreply address.
-## Music (built 2026-11-29)
-- Generated in code (Web Audio), no files. Four tracks: a calm menu theme (72 BPM, C major) that plays on the mode select, planner, results, sort screen and shops; morning (92 BPM, G major, bright plucks and a little shaker); afternoon (100 BPM, D, steady plucks, quieter so the reel timing stays clear); night (a drifting A minor pad with sparse bells and no beat of its own, because the lane game's beat is the rhythm there).
-- Voices: soft pluck, music-box bell, pad, sine bass, shaker. Tracks crossfade over about 1.2 seconds when the game moves between menus and the three mini games, and the music is turned down to about half during a round so sound effects stay clear.
-- Controls (top right, above every screen): Sound on/off for effects, Music on/off, and a Music volume slider. Music settings are saved separately (`fishing-music`) from the game save. The first click or key press starts the audio, as browsers require.
-- Offline render test of each track (24 s): audible in every second, peaks 0.08 to 0.21, no bad samples. After a pause the scheduler skips what it missed instead of bursting. Nothing was listened to by a person yet, so melody, mix and volume need the owner's ears.
-- Tuning: the `TRACKS` table above `makeMusic` in `src/game.js` (tempo, chords, note odds, volumes), and the `level` line in `Mus` for overall loudness.
+## Music (2026-12-08)
+- The generated music was cut because the owner did not like it (old engine: git commit 517a0cb). A first CC0 pick (Calm Track by pmiller) was not the right style either. Now one quiet piano and flute loop in a Genshin-like mood: Loop B of Asami's Journey by YannZ, CC BY 4.0 (credit in the README and on the title screen), file `audio/asami_loop_b.ogg` (6.2 MB, 3:44, loops), source https://opengameart.org/content/contemplative-fantasy-vol-2. Loops A and C from the same pack are other options. It is a separate file next to `index.html`, not embedded. It starts on the first click or key press, defaults to a low volume (18%) and drops further during rounds. Music on/off and a volume slider (saved as `fishing-music-2`) appear under the Sound button once the file loads; if the file is missing they stay hidden. Sound effects stay generated in code.
 ## Career and Chill profiles (built 2026-11-29)
 - Two separate profiles, each with its own money, gear, power-ups, held fish (so its own collection, prestige and Master Angler) and, for Career, its run state (day, energy, today's score, strikes, days cleared). Career is a fresh start every run, and nothing in Chill counts toward it. Chill keeps going from session to session.
 - Shared by both: achievements and lifetime stats, career points, cosmetics (owned and equipped), best run. Switching mode keeps the other profile exactly as it was, including a Career run in progress (the mode select says "Continue your run: day N" or "Start a new run, from scratch", and shows the Chill fish and money).
 - A Career run ends when all three lanterns go out, or when the player presses "Retire run" (two clicks). It pays career points and wipes the Career profile. Points for a run: 5 for each cleared day plus the day's number (so day 20 pays 25, and longer runs pay more per day), plus 100 if Master Angler was reached. Examples: 13 days = 156, 22 days = 363, 27 days = 513. Species held are not counted, so retiring right away does not farm points.
-- Wardrobe (planner button, also on the mode select): 31 cosmetics in six groups bought with career points and shared by both modes. Boat paint (6 colors up to 400), raincoat (5), hat (5), lantern glow (5), bobber (5), net (5); first of each is free. Prices run 40 to 400 points; everything costs about 2900 in total, roughly eight average runs.
+- Wardrobe (planner button, also on the mode select): 21 cosmetics in four groups bought with career points and shared by both modes. Boat paint (6 colors up to 400), lantern glow (5), bobber (5), net (5); first of each is free. Prices run 40 to 400 points; everything costs about 2900 in total, roughly eight average runs.
 - Saving: key `fishing-save-v2` holds the shared data and both profiles. The first load after this change turns the old `fishing-save-v1` save into the Chill profile (fish, money, gear, power-ups) and starts Career fresh; achievements and stats carry over. The old key is left in place.
 - Balance note: the pacing numbers in "Balance pass" were measured on from-scratch Career runs, which is exactly how Career works now. Chill has no quota, so its pace is just shop prices against income.
 ## Balance pass (2026-11-29)
@@ -139,7 +135,7 @@ All three report the same events to the rest of the game ("caught fish" or "miss
   - Light: warm key light with cool shadows (lavender/blue ambient), plus a hard-edged rim light on back edges so objects pop from the background.
   - Water: smooth animated waves with stepped shading, a depth tint (lighter and greener near the boat, darker and bluer farther out), and thin white wave dashes. No sun glitter (tried, removed).
   - Sky and backdrop: gradient sky, smooth hills, soft banded clouds, stars and fireflies at night, glowing lantern.
-  - Fisherman: generated in code. Rounded yellow raincoat, mitten hands, turned head with a visible face, white beard and moustache, floppy yellow hat.
+  - Fisherman: a chubby polar bear built in code from the owner's reference photos (pear body, big round head with no neck, wide-set bead eyes, tiny nose, pink inner ears, round tail, smooth tube arms). No clothes or hat. There is a title screen ("Polar Bear Fishing") before the mode select; `#skiptitle` in the URL skips it.
   - Boat: smooth rounded hull with a cream stripe, rim, benches, bucket, lantern post.
   - Fish: smooth ellipsoid bodies painted in crisp patterns, dark outlines, rarity shown by glow and sparkles (rare and legendary).
 - All art is generated in code from three.js shapes. No external assets. The fisherman will be stylized and chunky. Free packs (Kenney, Quaternius) could be embedded later for specific pieces if needed.
@@ -184,3 +180,16 @@ Scope tiers:
 ## Notes for building
 - Test in the built-in browser with screenshots before showing the owner.
 - Run a review pass for bugs once the game exists.
+
+## Career day flow (2026-12-08)
+- A Career day now runs in order: morning, afternoon, night. The planner shows only the current time of day with 1, 2 and 3 minute buttons (greyed if there is not enough energy) and a Skip button. Skip moves to the next time of day and the scenery changes to match. A round uses up its minutes and then moves the day on to the next time of day.
+- When the 3 minutes of energy are used up, or night is over, only End day is left. `G.phase` (0 morning, 1 afternoon, 2 night, 3 done) is saved with the Career profile and resets each day.
+- Chill mode is unchanged: all three times of day, any time, no energy.
+- Bug found and fixed while testing this: removing the old music engine had also cut `rollFish`, the junk fish, the fish pool and the score and miss helpers (`refreshHud`, `catchFish`, `missed`), which froze every round. They were restored from git.
+
+## Planner: day dial (2026-12-08)
+- The Career planner is now the "day dial" (picked from five mockups in `mockups/planner-mockups.html`; the logbook, dial logbook, sea chart and tackle box layouts are kept there as alternatives). A cream dial shows the day number, energy left and points toward the quota: the outer ring is energy, the inner ring is quota (red, green once met), and three dots mark morning, afternoon and night (past ones green, the current one larger).
+- Lanterns are three lantern icons (lit amber with a glow, out when a strike is taken), not a number. The current time of day is a cream card with amber 1, 2 and 3 minute buttons that lift on hover and a small outlined Skip button. Bag, Fish, Shop, achievements (with the count) and Outfits are colored tiles. Switch mode and Retire run are small outlined buttons that fill on hover (Retire goes red); End day sits at the right.
+- Chill mode shows no dial: three cards with Go fishing, the same tiles, and Switch mode. Narrow screens stack the dial above the card.
+- Palette: deep teal panels (rgba 24,60,74), sand cards (#E9D5A8 with #C9AF78 bottom edge), coral buttons (#F08A5D), sand text on the panels, Fredoka font (loaded from Google Fonts, falls back to system rounded fonts offline). Music defaults to 1% volume (saved as `fishing-music-3`).
+- Shared look: one override block in `src/template.html` (before `#labels`) restyles every other screen to match the dial: navy panels, cream cards with a tan bottom edge, chunky amber buttons, cream pill chips and HUD cells (mode select, countdown, results, shop, inventory, collection, achievements, wardrobe, toasts). The in-round canvases (`#dial`, `#lanes`) are drawn in JS and still use the old style.

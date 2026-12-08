@@ -465,16 +465,24 @@ const fisherHead = new T.Group();
     f.add(sph(0.17, fur, 0.0, 0.14, s * 0.22, 1.35, 0.7, 1.05));
   });
 
-  // arms hold the rod: fur arms with optional sleeves and round paws
-  [-1, 1].forEach((s) => f.add(sph(0.18, fur, -0.46, 1.1, s * 0.4)));
-  const near = [[-0.46, 1.1, 0.4], [-0.12, 0.98, 0.5], [0.17, 1.1, 0.27]];
-  const far = [[-0.46, 1.1, -0.4], [-0.2, 0.92, -0.22], [0.09, 1.06, 0.15]];
-  [near, far].forEach((a) => {
-    f.add(limb(a[0], a[1], 0.14, 0.12, fur));
-    f.add(limb(a[1], a[2], 0.12, 0.11, fur));
-    f.add(sph(0.13, fur, a[1][0], a[1][1], a[1][2]));
-    f.add(sph(0.12, fur, a[2][0] + 0.03, a[2][1] + 0.02, a[2][2]));
-  });
+  // arms: one smooth tapered tube each (no joints), ending in a round paw
+  const arm = (pts, r0, r1) => {
+    const curve = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p[0], p[1], p[2])));
+    const SEG = 14, RAD = 12, geo = new T.TubeGeometry(curve, SEG, 1, RAD, false), pos = geo.attributes.position, c = new T.Vector3(), v = new T.Vector3();
+    for (let i = 0; i <= SEG; i++) {
+      const t = i / SEG, r = r0 + (r1 - r0) * Math.pow(t, 0.7) + 0.02 * Math.sin(t * Math.PI);   // a little swell at the elbow
+      curve.getPointAt(t, c);
+      for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
+    }
+    geo.computeVertexNormals();
+    const me = new T.Mesh(geo, fur);
+    me.castShadow = true;
+    const e = pts[pts.length - 1];
+    f.add(me);
+    f.add(sph(r1 * 1.06, fur, e[0] + 0.02, e[1] + 0.015, e[2]));
+  };
+  arm([[-0.46, 1.1, 0.34], [-0.2, 1.02, 0.5], [0.17, 1.1, 0.27]], 0.17, 0.115);
+  arm([[-0.46, 1.1, -0.34], [-0.22, 0.95, -0.24], [0.09, 1.06, 0.15]], 0.17, 0.115);
 
   // rod and reel
   f.add(limb([-0.25, 0.84, 0.2], [0.55, 1.4, 0.24], 0.05, 0.032, dark));
@@ -963,7 +971,8 @@ function updateLeapers(dt, t) {
 /* ============================== LOOP ============================== */
 const camHome = { pos: new T.Vector3(1.9, 3.4, 10.4), look: new T.Vector3(2.2, 1.5, 0) };
 const camGallery = { pos: new T.Vector3(0, 5.6, 12.8), look: new T.Vector3(0, 5.4, 0) };
-const camPos = camHome.pos.clone(), camLook = camHome.look.clone();
+const camTitle = { pos: new T.Vector3(0.3, 2.4, 9.6), look: new T.Vector3(0.6, 2.9, 0) };
+const camPos = camTitle.pos.clone(), camLook = camTitle.look.clone();
 camera.position.copy(camPos);
 const _proj = new T.Vector3();
 
@@ -1039,7 +1048,7 @@ function frame() {
   galleryRoot.visible = galleryOn;
 
   // camera
-  const goal = galleryOn ? camGallery : camHome;
+  const goal = galleryOn ? camGallery : (document.body.classList.contains('titling') ? camTitle : camHome);
   const k = 1 - Math.exp(-3 * dt);
   camPos.lerp(goal.pos, k); camLook.lerp(goal.look, k);
   camera.position.copy(camPos);
@@ -1107,7 +1116,7 @@ const fmtTime = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60
 
 const G = {
   mode: 'planner',        // planner | countdown | play | results
-  day: 1, energy: DAY_ENERGY, slot: 'morning', len: 60,
+  day: 1, energy: DAY_ENERGY, phase: 0, slot: 'morning', len: 60,
   timeLeft: 0, score: 0, caught: [], misses: 0, grace: 0, streak: 0, bestStreak: 0,
   dayScore: 0, shake: 0, pulse: 0, boatVx: 0, bobDip: 0, hideBobber: false,
   lucky: false, tide: 0, buoy: false,       // active power-ups
@@ -1176,7 +1185,7 @@ function pointsBoost(slotName) { return (1 + S.prestige * PRESTIGE_STEP) * (slot
 const store = { career: null, chill: null };
 function freshProfile(career) {
   const p = { money: 0, gear: { net: 0, reel: 0, lantern: 0 }, items: { lucky: 0, tide: 0, buoy: 0 }, master: false, inv: [] };
-  if (career) Object.assign(p, { day: 1, energy: DAY_ENERGY, dayScore: 0, strikes: 0, cleared: 0 });
+  if (career) Object.assign(p, { day: 1, energy: DAY_ENERGY, phase: 0, dayScore: 0, strikes: 0, cleared: 0 });
   return p;
 }
 function serializeLive(career) {
@@ -1184,7 +1193,7 @@ function serializeLive(career) {
     money: S.money, gear: Object.assign({}, S.gear), items: Object.assign({}, S.items), master: S.master,
     inv: S.inv.map((f) => ({ uid: f.uid, id: f.sp.id, cm: f.cm, ratio: f.ratio, perfect: f.perfect, day: f.day, slot: f.slot })),
   };
-  if (career) Object.assign(p, { day: G.day, energy: G.energy, dayScore: G.dayScore, strikes: G.strikes, cleared: G.runCleared });
+  if (career) Object.assign(p, { day: G.day, energy: G.energy, phase: G.phase, dayScore: G.dayScore, strikes: G.strikes, cleared: G.runCleared });
   return p;
 }
 function applyLive(p, career) {
@@ -1197,7 +1206,7 @@ function applyLive(p, career) {
   }).filter(Boolean);
   nextUid = S.inv.reduce((m, f) => Math.max(m, f.uid + 1), nextUid);
   if (career) {
-    G.day = p.day || 1; G.energy = typeof p.energy === 'number' ? p.energy : DAY_ENERGY; G.dayScore = p.dayScore || 0;
+    G.day = p.day || 1; G.energy = typeof p.energy === 'number' ? p.energy : DAY_ENERGY; G.phase = clamp(p.phase | 0, 0, 3); G.dayScore = p.dayScore || 0;
     G.strikes = p.strikes | 0; G.runCleared = p.cleared | 0;
   }
   recalc();
@@ -1225,7 +1234,7 @@ function loadSave() {
     if (d.profiles) { if (d.profiles.career) store.career = Object.assign(freshProfile(true), d.profiles.career); if (d.profiles.chill) store.chill = Object.assign(freshProfile(false), d.profiles.chill); }
     G.chill = d.mode === 'chill';
     applyLive(G.chill ? store.chill : store.career, !G.chill);
-    if (G.chill) { const c = store.career; G.day = c.day || 1; G.energy = typeof c.energy === 'number' ? c.energy : DAY_ENERGY; G.dayScore = c.dayScore || 0; G.strikes = c.strikes | 0; G.runCleared = c.cleared | 0; }
+    if (G.chill) { const c = store.career; G.day = c.day || 1; G.energy = typeof c.energy === 'number' ? c.energy : DAY_ENERGY; G.phase = clamp(c.phase | 0, 0, 3); G.dayScore = c.dayScore || 0; G.strikes = c.strikes | 0; G.runCleared = c.cleared | 0; }
   } catch (e) { /* no save, or storage unavailable: start fresh */ }
 }
 function save() {
@@ -1397,179 +1406,29 @@ const Snd = (function () {
   };
 })();
 
-/* ============================== MUSIC (generated in code, no files) ============================== */
-// Four tracks: a calm menu theme, and one for each time of day. The first three are slow chord loops
-// (pad, bass, soft plucks, a music-box bell, a little shaker); the night track is a drifting pad with
-// sparse bells and no beat of its own, because the lane game provides the beat there.
-const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const TRACKS = {
-  menu: {
-    kind: 'groove', bpm: 72, play: 1.0, padVol: 0.05, bassVol: 0.1, pluckVol: 0.06, bellVol: 0.05, pluckP: 0.8, bellP: 0.3, shaker: 0, bass2: false,
-    pat: [0, 2, 3, 2, 4, 3, 2, 1],
-    bells: [72, 74, 76, 79, 81, 84],
-    chords: [
-      { bass: 36, pad: [55, 59, 64], arp: [60, 64, 67, 71, 72, 76] },      // C major 7
-      { bass: 33, pad: [52, 55, 60], arp: [57, 60, 64, 67, 69, 72] },      // A minor 7
-      { bass: 41, pad: [48, 52, 57], arp: [60, 65, 69, 72, 76, 77] },      // F major 7
-      { bass: 43, pad: [50, 55, 59], arp: [62, 67, 71, 74, 76, 79] },      // G add 9
-    ],
-  },
-  morning: {
-    kind: 'groove', bpm: 92, play: 0.55, padVol: 0.04, bassVol: 0.09, pluckVol: 0.065, bellVol: 0.045, pluckP: 0.95, bellP: 0.35, shaker: 1, bass2: true,
-    pat: [0, 1, 2, 3, 4, 3, 2, 1],
-    bells: [74, 76, 79, 81, 83, 86],
-    chords: [
-      { bass: 43, pad: [55, 59, 62], arp: [62, 67, 71, 74, 79, 83] },      // G
-      { bass: 40, pad: [52, 55, 59], arp: [64, 67, 71, 76, 79, 83] },      // E minor
-      { bass: 36, pad: [52, 55, 60], arp: [64, 67, 72, 76, 79, 84] },      // C
-      { bass: 38, pad: [54, 57, 62], arp: [62, 66, 69, 74, 78, 81] },      // D
-    ],
-  },
-  afternoon: {
-    kind: 'groove', bpm: 100, play: 0.5, padVol: 0.04, bassVol: 0.09, pluckVol: 0.055, bellVol: 0.04, pluckP: 0.75, bellP: 0.25, shaker: 1, bass2: true,
-    pat: [0, 3, 1, 4, 2, 4, 1, 3],
-    bells: [74, 78, 81, 83, 86],
-    chords: [
-      { bass: 38, pad: [54, 57, 62], arp: [62, 66, 69, 74, 78, 81] },      // D
-      { bass: 36, pad: [52, 55, 60], arp: [60, 64, 67, 72, 76, 79] },      // C
-      { bass: 43, pad: [55, 59, 62], arp: [62, 67, 71, 74, 79, 83] },      // G
-      { bass: 45, pad: [52, 57, 61], arp: [57, 61, 64, 69, 73, 76] },      // A
-    ],
-  },
-  night: {
-    kind: 'ambient', chordLen: 8, play: 0.6, padVol: 0.05, bassVol: 0.09, bellVol: 0.04,
-    bells: [69, 72, 74, 76, 79, 81],
-    chords: [
-      { bass: 45, pad: [57, 60, 64, 67] },      // A minor 9
-      { bass: 41, pad: [53, 57, 60, 64] },      // F major 7
-      { bass: 48, pad: [55, 60, 64, 67] },      // C
-      { bass: 43, pad: [55, 59, 62, 67] },      // G
-    ],
-  },
-};
-
-// The sound maker: builds voices on any audio context, so the same code plays live and can be rendered offline for tests.
-function makeMusic(ctx, dest) {
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(dest);
-  const out = ctx.createGain(); out.gain.value = 0.9; out.connect(comp);
-  const nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  { const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  let nodes = 0;
-  const env = (g, t, a, peak, dec) => {
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
-  };
-  function osc(type, f, t, dur, dst) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dst); o.start(t); o.stop(t + dur + 0.05); nodes++; return o; }
-  function pluck(dst, m, t, vol) {
-    const g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.4);
-    env(g, t, 0.008, vol, 0.45); osc('triangle', mtof(m), t, 0.55, lp); lp.connect(g); g.connect(dst);
-  }
-  function bell(dst, m, t, vol) {
-    const f = mtof(m), g = ctx.createGain(), g2 = ctx.createGain();
-    env(g, t, 0.005, vol, 1.4); osc('sine', f, t, 1.5, g); g.connect(dst);
-    env(g2, t, 0.005, vol * 0.35, 0.5); osc('sine', f * 2.76, t, 0.6, g2); g2.connect(dst);
-  }
-  function pad(dst, notes, t, dur, vol) {
-    notes.forEach((m, i) => {
-      const f = mtof(m), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-      const a = Math.min(0.9, dur * 0.3), r = Math.min(1.2, dur * 0.4);
-      lp.type = 'lowpass'; lp.frequency.value = 1100;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a);
-      g.gain.setValueAtTime(vol, t + dur - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + r);
-      osc('triangle', f * (i % 2 ? 1.002 : 0.998), t, dur + r, lp); osc('sine', f, t, dur + r, lp);
-      lp.connect(g); g.connect(dst);
-    });
-  }
-  function bass(dst, m, t, dur, vol) { const g = ctx.createGain(); env(g, t, 0.02, vol, dur); osc('sine', mtof(m), t, dur + 0.1, g); g.connect(dst); }
-  function shaker(dst, t, vol) {
-    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = nbuf; hp.type = 'highpass'; hp.frequency.value = 6500; env(g, t, 0.002, vol, 0.05);
-    s.connect(hp); hp.connect(g); g.connect(dst); s.start(t, Math.random() * 0.5); s.stop(t + 0.1); nodes++;
-  }
-  function createInstance(name, t0, fadeIn) {
-    const def = TRACKS[name], ig = ctx.createGain();
-    ig.connect(out);
-    ig.gain.setValueAtTime(fadeIn ? 0.0001 : 1, t0);
-    if (fadeIn) ig.gain.exponentialRampToValueAtTime(1, t0 + 1.4);
-    return { name, def, ig, step: 0, nextT: t0 + 0.05, lastBell: -1, chordT: t0 + 0.05, bellT: t0 + 1.5, ci: 0 };
-  }
-  function schedule(inst, until) {
-    const d = inst.def;
-    if (d.kind === 'ambient') {
-      while (inst.chordT < until) {
-        const c = d.chords[inst.ci % d.chords.length];
-        pad(inst.ig, c.pad, inst.chordT, d.chordLen, d.padVol); bass(inst.ig, c.bass, inst.chordT, d.chordLen * 0.8, d.bassVol);
-        inst.ci++; inst.chordT += d.chordLen;
-      }
-      while (inst.bellT < until) {
-        bell(inst.ig, d.bells[Math.floor(Math.random() * d.bells.length)], inst.bellT, d.bellVol);
-        inst.bellT += 1.2 + Math.random() * 3.2;
-      }
-      return;
-    }
-    const e = 60 / d.bpm / 2;                          // one eighth note
-    while (inst.nextT < until) {
-      const s = inst.step, c = d.chords[Math.floor(s / 8) % d.chords.length], k = s % 8, t = inst.nextT;
-      if (k === 0) { pad(inst.ig, c.pad, t, e * 8, d.padVol); bass(inst.ig, c.bass, t, e * 3.5, d.bassVol); }
-      if (k === 4 && d.bass2) bass(inst.ig, c.bass, t, e * 2.5, d.bassVol * 0.7);
-      if (Math.random() < d.pluckP) pluck(inst.ig, c.arp[d.pat[k] % c.arp.length], t, d.pluckVol * (k % 2 ? 0.75 : 1));
-      if (k % 2 === 0 && Math.random() < d.bellP) {
-        let n; do { n = d.bells[Math.floor(Math.random() * d.bells.length)]; } while (n === inst.lastBell && d.bells.length > 1);
-        inst.lastBell = n; bell(inst.ig, n, t, d.bellVol);
-      }
-      if (d.shaker && k % 2 === 1) shaker(inst.ig, t, 0.015);
-      inst.step++; inst.nextT += e;
-    }
-  }
-  return { out, createInstance, schedule, nodeCount: () => nodes };
-}
-
-// The live player: crossfades between tracks, keeps a volume and an on/off switch (saved in the browser).
+/* ============================== MUSIC (one quiet piano and flute loop, audio/asami_loop_b.ogg) ============================== */
+// "Asami's Journey" Loop B by YannZ, CC BY 4.0 (opengameart.org/content/contemplative-fantasy-vol-2). If the file is missing the music controls stay hidden.
 const Mus = (function () {
-  let eng = null, ctx = null, cur = null, want = 'menu', playing = false, enabled = true, vol = 0.6, timer = 0, switches = 0;
-  try { const s = JSON.parse(localStorage.getItem('fishing-music') || 'null'); if (s) { enabled = s.on !== false; if (typeof s.vol === 'number') vol = clamp(s.vol, 0, 1); } } catch (e) { /* storage unavailable */ }
-  const level = () => (enabled ? vol * 1.1 * (playing ? TRACKS[want].play : 1) : 0);
-  const persist = () => { try { localStorage.setItem('fishing-music', JSON.stringify({ on: enabled, vol })); } catch (e) { /* ignore */ } };
-  function applyLevel() { if (eng) eng.out.gain.setTargetAtTime(level(), ctx.currentTime, 0.2); }
-  function ensure() {
-    Snd.init(); ctx = Snd.ctx();
-    if (!ctx) return false;
-    if (!eng) { eng = makeMusic(ctx, ctx.destination); eng.out.gain.value = level(); timer = setInterval(tick, 100); }
-    if (ctx.state === 'suspended') ctx.resume();
-    return true;
-  }
-  function tick() {
-    if (!eng || !enabled || !cur || ctx.state !== 'running') return;
-    // after a pause (music switched off for a while, or a throttled background tab) skip what was missed instead of playing it all at once
-    const now = ctx.currentTime, lag = cur.def.kind === 'ambient' ? Math.min(cur.chordT, cur.bellT) : cur.nextT;
-    if (lag < now - 0.15) { cur.nextT = Math.max(cur.nextT, now + 0.05); cur.chordT = Math.max(cur.chordT, now + 0.05); cur.bellT = Math.max(cur.bellT, now + 0.5); }
-    eng.schedule(cur, now + 1.0);
-  }
-  function switchTo(name) {
-    if (!eng || (cur && cur.name === name)) return;
-    const now = ctx.currentTime;
-    if (cur) {
-      const old = cur;
-      old.ig.gain.cancelScheduledValues(now); old.ig.gain.setValueAtTime(Math.max(old.ig.gain.value, 0.0001), now);
-      old.ig.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-      setTimeout(() => { try { old.ig.disconnect(); } catch (e) { /* already gone */ } }, 1800);
-    }
-    cur = eng.createInstance(name, now + 0.05, !!cur);
-    switches++;
-  }
+  const el = new Audio('audio/asami_loop_b.ogg');
+  el.loop = true; el.preload = 'auto';
+  let enabled = true, vol = 0.01, ready = false, started = false;
+  try { const s = JSON.parse(localStorage.getItem('fishing-music-3') || 'null'); if (s) { enabled = s.on !== false; if (typeof s.vol === 'number') vol = clamp(s.vol, 0.01, 1); } } catch (e) { /* storage unavailable */ }
+  const persist = () => { try { localStorage.setItem('fishing-music-3', JSON.stringify({ on: enabled, vol })); } catch (e) { /* ignore */ } };
+  const apply = () => { el.volume = enabled ? clamp(vol * ((G.mode === 'play' || G.mode === 'countdown') ? 0.6 : 1), 0, 1) : 0; };
+  el.addEventListener('canplay', () => { ready = true; $('musicBtn').classList.remove('hidden'); $('musicVol').classList.remove('hidden'); });
+  setInterval(() => { if (ready) apply(); }, 250);
   return {
-    resume() { if (!enabled || !ensure()) return; if (!cur) switchTo(want); applyLevel(); },
-    set(name) { want = name; if (eng && enabled) switchTo(name); applyLevel(); },
-    setPlaying(b) { playing = b; applyLevel(); },
-    setEnabled(b) { enabled = b; persist(); if (b) this.resume(); else applyLevel(); },
-    setVolume(v) { vol = clamp(v, 0, 1); persist(); applyLevel(); },
     isEnabled: () => enabled, getVolume: () => vol,
-    stats: () => ({ track: cur && cur.name, want, switches, nodes: eng ? eng.nodeCount() : 0, level: eng ? eng.out.gain.value : 0, ctx: ctx && ctx.state }),
+    setEnabled(v) { enabled = v; persist(); apply(); if (enabled) this.resume(); },
+    setVolume(v) { vol = clamp(v, 0.01, 1); persist(); apply(); },
+    resume() { if (!ready || !enabled || (started && !el.paused)) return; apply(); el.play().then(() => { started = true; }).catch(() => { /* needs a click or key first */ }); },
   };
 })();
+const musicBtn = $('musicBtn'), musicVol = $('musicVol');
+function refreshMusicUi() { musicBtn.textContent = Mus.isEnabled() ? 'Music on' : 'Music off'; musicVol.value = Math.round(Mus.getVolume() * 100); }
+musicBtn.addEventListener('click', (e) => { Mus.setEnabled(!Mus.isEnabled()); refreshMusicUi(); e.stopPropagation(); });
+musicVol.addEventListener('input', () => { Mus.setVolume(musicVol.value / 100); Mus.resume(); });
+refreshMusicUi();
 
 function rollFish(slotName) {
   const list = FISH.filter((f) => f.slot === slotName);
@@ -1695,6 +1554,7 @@ function splashFx(x, z, scale, t) {
   splash(x, z, scale, t);
   Snd.sfx.splash(scale > 0.9);
 }
+
 
 /* ============================== MINI GAME 1: LEAPING FISH (morning) ============================== */
 // A landing net sticks out in front of the boat. Fish leap in styles that depend on rarity:
@@ -2325,7 +2185,7 @@ function LaneGame() {
       c.fillStyle = 'rgba(255,196,107,' + (0.12 + flash[i] * 2) + ')'; c.fill();
       c.lineWidth = 6; c.strokeStyle = COLORS[i]; c.stroke();
       arrow(x, HIT_Y, i, 14, COLORS[i]);
-      c.font = '800 13px "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.7)';
+      c.font = '800 13px "Fredoka", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.7)';
       c.fillText(KEY_LABELS[i], x, HIT_Y + 52);
     }
     // header: the fish in play, with its accuracy bar and the line it has to clear
@@ -2334,7 +2194,7 @@ function LaneGame() {
     if (head) {
       const col = RARITY[head.sp.rarity].color;
       fishGlyph(42, 34, head.sp, 0.7);
-      c.textAlign = 'left'; c.font = '800 16px "Trebuchet MS", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#1B1F4B'; c.fillStyle = col;
+      c.textAlign = 'left'; c.font = '800 16px "Fredoka", "Trebuchet MS", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#1B1F4B'; c.fillStyle = col;
       c.strokeText(head.sp.name, 78, 28); c.fillText(head.sp.name, 78, 28);
       const bx = 78, bw = W - 78 - 20, by = 36;
       c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(bx, by, bw, 10);
@@ -2343,12 +2203,12 @@ function LaneGame() {
       c.fillStyle = head.sum / head.N >= head.thr ? '#4FD36B' : '#FFC46B'; c.fillRect(bx, by, bw * clamp(head.sum / head.N, 0, 1), 10);
       c.fillStyle = '#fff'; c.fillRect(bx + bw * head.thr - 1.5, by - 4, 3, 18);
     }
-    c.font = '700 12px "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.55)';
+    c.font = '700 12px "Fredoka", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.55)';
     c.fillText(seg.bpm + ' BPM', W / 2, H - 9);
     // popups
     for (const p of popups) {
       c.globalAlpha = Math.max(0, 1 - p.age / (p.lane < 0 ? 1.6 : 0.8));
-      c.font = '800 ' + (p.lane < 0 ? 16 : 18) + 'px "Trebuchet MS", sans-serif'; c.textAlign = 'center';
+      c.font = '800 ' + (p.lane < 0 ? 16 : 18) + 'px "Fredoka", "Trebuchet MS", sans-serif'; c.textAlign = 'center';
       c.lineWidth = 4; c.strokeStyle = '#1B1F4B'; c.fillStyle = p.color;
       const x = p.lane < 0 ? W / 2 : laneX(p.lane) + LW / 2, y = p.lane < 0 ? HIT_Y + 78 + p.age * 12 : HIT_Y + 62 + p.age * 40;
       c.strokeText(p.text, x, y); c.fillText(p.text, x, y);
@@ -2421,7 +2281,9 @@ function refreshPlanner() {
   $('dayLabel').textContent = chill ? 'Chill mode' : 'Day ' + G.day;
   $('moneyTxt').textContent = '$' + S.money;
   $('prestigeTxt').textContent = 'Prestige ' + S.prestige + (S.prestige ? ' (+' + (S.prestige * PRESTIGE_STEP * 100).toFixed(1).replace(/\.0$/, '') + '%)' : '') + (S.master ? ' · Master Angler' : '');
-  ['energyBar', 'energyTxt', 'careerBar', 'endDay', 'btnRetire'].forEach((id) => $(id).classList.toggle('hidden', chill));
+  ['endDay', 'btnRetire', 'lanterns'].forEach((id) => $(id).classList.toggle('hidden', chill));
+  $('dayLabel').classList.toggle('hidden', !chill);
+  $('planner').classList.toggle('chill', chill);
   $('cpTxt').textContent = S.cp + ' career points';
   document.querySelectorAll('#planner [data-len]').forEach((b) => {
     const isGo = b.classList.contains('chillGo');
@@ -2432,24 +2294,33 @@ function refreshPlanner() {
       b.title = ok ? '' : 'Not enough energy left today';
     }
   });
+  document.querySelectorAll('#planner .slot').forEach((card, i) => {
+    card.classList.toggle('hidden', !chill && !(G.phase === i && G.energy > 0));      // Career: only the current time of day
+    card.querySelector('.skipBtn').classList.toggle('hidden', chill);
+  });
+  document.querySelector('#planner .slots').classList.toggle('one', !chill);
   if (chill) {
     $('plannerNote').textContent = 'No quota, no penalties, no limit. Fish as long as you like.';
     return;
   }
+  $('dayNum').textContent = G.day;
   $('energyTxt').textContent = fmtTime(G.energy) + ' energy';
-  $('energyBar').firstElementChild.style.width = (G.energy / DAY_ENERGY * 100) + '%';
-  $('qTxt').textContent = G.dayScore + ' / ' + quota;
-  $('qBar').firstElementChild.style.width = Math.min(100, G.dayScore / quota * 100) + '%';
-  $('qBar').firstElementChild.style.background = G.dayScore >= quota ? '#4FD36B' : '#F2A93B';
+  $('qTxt').textContent = G.dayScore + ' / ' + quota + ' pts';
+  $('ringEnergy').setAttribute('stroke-dasharray', (628.3 * G.energy / DAY_ENERGY) + ' 628.3');
+  $('ringQuota').setAttribute('stroke-dasharray', (477.5 * Math.min(1, G.dayScore / quota)) + ' 477.5');
+  $('ringQuota').setAttribute('stroke', G.dayScore >= quota ? '#4FA86B' : '#D9503A');
+  const DOT = ['#F08A5D', '#8FC3D6', '#6D62C9'];
+  for (let i = 0; i < 3; i++) { const d = $('dot' + i), on = G.phase === i; d.setAttribute('r', on ? 15 : 10); d.setAttribute('fill', G.phase > i ? '#9BC59C' : on ? DOT[i] : '#E5D3AB'); }
   [...$('lanterns').children].forEach((el, i) => el.classList.toggle('out', i >= MAX_STRIKES - G.strikes));
-  $('endDay').classList.toggle('primary', G.energy <= 0 || G.dayScore >= quota);
-  $('plannerNote').textContent = G.dayScore >= quota ? 'Quota met! Keep fishing for more, or end the day.'
-    : (G.energy <= 0 ? 'Out of energy. End the day (a missed quota is a strike).' : 'Reach ' + quota + ' points before the day ends.');
+  $('endDay').classList.toggle('primary', G.energy <= 0 || G.phase >= 3 || G.dayScore >= quota);
+  const over = G.energy <= 0 || G.phase >= 3;
+  $('plannerNote').textContent = over ? (G.dayScore >= quota ? 'Quota met! The day is over, end it to cash in.' : (G.energy <= 0 ? 'Out of energy. End the day (a missed quota is a strike).' : 'The night is over. End the day (a missed quota is a strike).'))
+    : (G.dayScore >= quota ? 'Quota met! Keep fishing for more, or skip ahead.' : 'Reach ' + quota + ' points before the day ends.');
 }
 function showPlanner() {
   G.mode = 'planner';
-  Mus.set('menu'); Mus.setPlaying(false);
-  $('results').classList.add('hidden');
+  if (!G.chill) setSlot(G.phase < 3 ? SLOTS[G.phase] : 'night');   // the weather follows the day
+    $('results').classList.add('hidden');
   $('hud').classList.add('hidden');
   $('planner').classList.remove('hidden');
   refreshPlanner();
@@ -2458,7 +2329,7 @@ function startRound(slotName, len) {
   if (G.mode !== 'planner') return;
   if (G.chill ? len !== 0 : (len <= 0 || len > G.energy)) return;      // Chill rounds have no length; Career rounds cost energy
   if (galleryOn) setGallery(false);
-  Snd.init(); Mus.set(slotName); Mus.setPlaying(true);
+  Snd.init();
   G.slot = slotName; G.len = len; G.timeLeft = G.chill ? Infinity : len; G.elapsed = 0; G.score = 0; G.caught = []; G.misses = 0; G.grace = 0; G.streak = 0; G.bestStreak = 0;
   setSlot(slotName);
   G.mg = MG[slotName]();
@@ -2478,9 +2349,8 @@ function startRound(slotName, len) {
 const SLOT_NAME = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' };
 function endRound() {
   G.mode = 'results';
-  Mus.set('menu'); Mus.setPlaying(false);
-  G.mg.cleanup(); G.mg = null;
-  if (!G.chill) { G.energy = Math.max(0, G.energy - G.len); G.dayScore += G.score; }
+    G.mg.cleanup(); G.mg = null;
+  if (!G.chill) { G.energy = Math.max(0, G.energy - G.len); G.dayScore += G.score; G.phase = Math.max(G.phase, SLOTS.indexOf(G.slot) + 1); }
   if (G.lucky) S.items.lucky++;          // unused armed power-ups come back
   if (G.buoy) S.items.buoy++;
   G.lucky = false; G.buoy = false; G.tide = 0;
@@ -2528,7 +2398,7 @@ function resolveDay(quota, met) {
   } else { G.strikes++; over = G.strikes >= MAX_STRIKES; if (over) S.stats.runsLost++; }
   if (over) { showRunEnd(finishRun('lanterns', reachedDay)); return; }
   const strikesShown = G.strikes;
-  G.day++; G.energy = DAY_ENERGY; G.dayScore = 0;
+  G.day++; G.energy = DAY_ENERGY; G.phase = 0; G.dayScore = 0;
   setSlot('morning');
   save(); refreshPlanner();
   showDayEnd({ met, earned, quota, bonus, reachedDay, strikesShown });
@@ -2682,7 +2552,7 @@ function drawFishIcon(c, sp, W, Hh, dark) {
       c.fillStyle = '#1B1F4B'; c.beginPath(); c.arc(rx * 0.6, -ry * 0.2, er * 0.5, 0, Math.PI * 2); c.fill();
     }
   }
-  if (dark) { c.fillStyle = 'rgba(255,255,255,0.6)'; c.font = '800 28px "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText('?', 0, 10); }
+  if (dark) { c.fillStyle = 'rgba(255,255,255,0.6)'; c.font = '800 28px "Fredoka", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText('?', 0, 10); }
   c.restore();
 }
 function toast(text) {
@@ -2931,7 +2801,7 @@ function renderDetail() {
 }
 
 /* ---- achievements screen ---- */
-function refreshAchButton() { $('btnAch').textContent = 'Achievements (' + ACH.filter((a) => S.ach[a.id]).length + '/' + ACH.length + ')'; }
+function refreshAchButton() { $('achLabel').textContent = ACH.filter((a) => S.ach[a.id]).length + '/' + ACH.length; $('btnAch').title = 'Achievements'; }
 function renderAchievements() {
   const got = ACH.filter((a) => S.ach[a.id]).length;
   $('achSummary').textContent = got + ' of ' + ACH.length + ' unlocked';
@@ -3065,7 +2935,12 @@ function setGallery(on) {
   labelEls.forEach((l) => { if (!on) l.style.display = 'none'; });
 }
 document.querySelectorAll('#planner .slot').forEach((card) => {
-  card.addEventListener('mouseenter', () => { if (G.mode === 'planner' && !galleryOn) setSlot(card.dataset.slot); });
+  card.addEventListener('mouseenter', () => { if (G.mode === 'planner' && G.chill && !galleryOn) setSlot(card.dataset.slot); });
+  card.querySelector('.skipBtn').addEventListener('click', () => {
+    if (G.mode !== 'planner' || G.chill) return;
+    G.phase = Math.min(3, SLOTS.indexOf(card.dataset.slot) + 1);
+    setSlot(G.phase < 3 ? SLOTS[G.phase] : 'night'); save(); refreshPlanner();
+  });
   card.querySelectorAll('[data-len]').forEach((b) => b.addEventListener('click', () => startRound(card.dataset.slot, +b.dataset.len)));
 });
 $('endDay').addEventListener('click', endDay);
@@ -3110,11 +2985,6 @@ const muteBtn = $('mute');
 function refreshMute() { muteBtn.textContent = Snd.isMuted() ? 'Sound off' : 'Sound on'; }
 muteBtn.addEventListener('click', (e) => { Snd.init(); Snd.setMuted(!Snd.isMuted()); refreshMute(); e.stopPropagation(); });
 refreshMute();
-const musicBtn = $('musicBtn'), musicVol = $('musicVol');
-function refreshMusicUi() { musicBtn.textContent = Mus.isEnabled() ? 'Music on' : 'Music off'; musicVol.value = Math.round(Mus.getVolume() * 100); }
-musicBtn.addEventListener('click', (e) => { Mus.setEnabled(!Mus.isEnabled()); refreshMusicUi(); e.stopPropagation(); });
-musicVol.addEventListener('input', () => { Mus.setVolume(musicVol.value / 100); Mus.resume(); });
-refreshMusicUi();
 const onButton = (e) => !!(e.target && e.target.closest && e.target.closest('button, input'));   // clicks on buttons are not game input
 window.addEventListener('pointerup', (e) => { if (G.mode === 'play' && G.mg) G.mg.pointer(e, 'up'); });
 window.addEventListener('keydown', (e) => {
@@ -3137,15 +3007,21 @@ setSlot(startSlot, true);
 if (hash.includes('gallery')) { setGallery(true); camPos.copy(camGallery.pos); camLook.copy(camGallery.look); }
 loadSave();
 applyCosmetics();
-for (let i = 0; i < MAX_STRIKES; i++) { $('lanterns').appendChild(document.createElement('i')).className = 'lan'; $('deLanterns').appendChild(document.createElement('i')).className = 'lan'; }
+const LANTERN_SVG = '<svg viewBox="0 0 24 34" aria-hidden="true"><path class="fr" d="M8 8Q12 -1 16 8"/><rect class="fx" x="6" y="7" width="12" height="5" rx="2"/><rect class="gl" x="5" y="11" width="14" height="16" rx="5" stroke="#1B1F4B" stroke-width="2"/><ellipse class="fl" cx="12" cy="20" rx="3" ry="5"/><rect class="fx" x="6" y="27" width="12" height="5" rx="2"/></svg>';
+for (let i = 0; i < MAX_STRIKES; i++) { const li = $('lanterns').appendChild(document.createElement('i')); li.className = 'lanIcon'; li.innerHTML = LANTERN_SVG; { const di = $('deLanterns').appendChild(document.createElement('i')); di.className = 'lanIcon'; di.innerHTML = LANTERN_SVG; } }
 refreshPlanner();
 refreshPowerups();
-showModeSelect();          // start by choosing Career or Chill
+// title screen first (with falling snow), then choose Career or Chill
+for (let i = 0; i < 34; i++) { const f = document.createElement('i'), z = 3 + Math.random() * 5; f.style.cssText = 'left:' + (Math.random() * 100) + '%;width:' + z + 'px;height:' + z + 'px;animation-duration:' + (7 + Math.random() * 8) + 's;animation-delay:-' + (Math.random() * 12) + 's;--dx:' + ((Math.random() - 0.5) * 120) + 'px;opacity:' + (0.4 + Math.random() * 0.5); $('snow').appendChild(f); }
+function closeTitle() { if ($('titleScreen').classList.contains('hidden')) return; $('titleScreen').classList.add('hidden'); document.body.classList.remove('titling'); showModeSelect(); }
+$('titlePlay').addEventListener('click', closeTitle);
+window.addEventListener('keydown', (e) => { if (!$('titleScreen').classList.contains('hidden') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); closeTitle(); } });
+if (hash.includes('skiptitle')) closeTitle();
 // sim() steps the game clock without drawing, for testing on slow machines
 function sim(seconds) {
   const dt = 1 / 60;
   for (let i = 0; i < seconds * 60; i++) { tAcc += dt; updateGame(dt, tAcc); }
 }
-window.__game = { setSlot, setGallery, startRound, sim, G, S, FISH, RARITY, showSort, confirmSort, usePowerup, showInventory, fishValue, ITEMS, GEAR, setMode, endDay, quotaFor, endRound, checkMaster, refreshPlanner, ACH, checkAchievements, showAchievements, store, switchProfile, finishRun, retireRun, COSMETICS, applyCosmetics, careerPoints, freshProfile, serializeLive, COS, lanternMat, Mus, TRACKS, makeMusic };
+window.__game = { setSlot, setGallery, startRound, sim, G, S, FISH, RARITY, showSort, confirmSort, usePowerup, showInventory, fishValue, ITEMS, GEAR, setMode, endDay, quotaFor, endRound, checkMaster, refreshPlanner, ACH, checkAchievements, showAchievements, store, switchProfile, finishRun, retireRun, COSMETICS, applyCosmetics, careerPoints, freshProfile, serializeLive, COS, lanternMat };
 frame();
 })();
