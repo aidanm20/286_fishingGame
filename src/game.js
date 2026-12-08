@@ -19,14 +19,14 @@ const ENV = {
   },
   afternoon: {
     skyTop: '#4FB0E8', skyHorizon: '#D3F1F7', fog: '#CDEFF5', water: '#2A93AE', hill: '#6FBF9A',
-    hemiSky: '#C4E2FF', hemiGround: '#4C82AC', hemiI: 0.54, dir: '#FFF3D6', dirI: 0.7,
+    hemiSky: '#C4E2FF', hemiGround: '#4C82AC', hemiI: 0.42, dir: '#FFF3D6', dirI: 0.5,
     sun: '#FFF3B0', cloud: '#FFFFFF', outline: '#1D4A6E', sunSize: 8, glow: 0.7,
     fogNear: 35, fogFar: 190, stars: 0, lantern: 0, fireflies: 0,
     sunPos: [38, 40, -200], dirPos: [6, 12, 6],
   },
   night: {
     skyTop: '#0C1034', skyHorizon: '#3B3F8F', fog: '#262B6E', water: '#243B86', hill: '#2B2F6E',
-    hemiSky: '#6F7DE0', hemiGround: '#1B1F4B', hemiI: 0.52, dir: '#9DB2FF', dirI: 0.45,
+    hemiSky: '#6F7DE0', hemiGround: '#1B1F4B', hemiI: 0.36, dir: '#8296DC', dirI: 0.26,
     sun: '#F4F1D0', cloud: '#4A4F9A', outline: '#0A0B2A', sunSize: 7, glow: 1.0,
     fogNear: 25, fogFar: 140, stars: 1, lantern: 1, fireflies: 1,
     sunPos: [52, 38, -200], dirPos: [5, 10, 7],
@@ -836,7 +836,7 @@ function applyEnv(t) {
   stars.visible = cur.stars > 0.01;
   fireflies.material.opacity = cur.fireflies;
   fireflies.visible = cur.fireflies > 0.01;
-  lanternLight.intensity = cur.lantern * 2.4 + G.pulse * 3;
+  lanternLight.intensity = cur.lantern * 1.0 + G.pulse * 2.2;
   lanternGlow.material.opacity = Math.min(1, cur.lantern * 0.9 + G.pulse * 0.6);
   lanternMat.emissiveIntensity = 0.2 + cur.lantern * 1.1;
   // fireflies drift

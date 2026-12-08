@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%232E7F86%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2218%22%20r%3D%229%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2218%22%20r%3D%229%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2218%22%20r%3D%224.5%22%20fill%3D%22%23F4A5B5%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2218%22%20r%3D%224.5%22%20fill%3D%22%23F4A5B5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2236%22%20r%3D%2223%22%20fill%3D%22%23fff%22%2F%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2243%22%20rx%3D%2210%22%20ry%3D%227.5%22%20fill%3D%22%23E9D5A8%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%2232%22%20r%3D%223%22%20fill%3D%22%232A1A12%22%2F%3E%3Ccircle%20cx%3D%2241%22%20cy%3D%2232%22%20r%3D%223%22%20fill%3D%22%232A1A12%22%2F%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2239%22%20rx%3D%224%22%20ry%3D%223%22%20fill%3D%22%232A1A12%22%2F%3E%3Cpath%20d%3D%22M32%2042v3M27%2046q5%203%2010%200%22%20stroke%3D%22%232A1A12%22%20stroke-width%3D%221.8%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta charset="utf-8">
@@ -518,14 +519,14 @@ const ENV = {
   },
   afternoon: {
     skyTop: '#4FB0E8', skyHorizon: '#D3F1F7', fog: '#CDEFF5', water: '#2A93AE', hill: '#6FBF9A',
-    hemiSky: '#C4E2FF', hemiGround: '#4C82AC', hemiI: 0.54, dir: '#FFF3D6', dirI: 0.7,
+    hemiSky: '#C4E2FF', hemiGround: '#4C82AC', hemiI: 0.42, dir: '#FFF3D6', dirI: 0.5,
     sun: '#FFF3B0', cloud: '#FFFFFF', outline: '#1D4A6E', sunSize: 8, glow: 0.7,
     fogNear: 35, fogFar: 190, stars: 0, lantern: 0, fireflies: 0,
     sunPos: [38, 40, -200], dirPos: [6, 12, 6],
   },
   night: {
     skyTop: '#0C1034', skyHorizon: '#3B3F8F', fog: '#262B6E', water: '#243B86', hill: '#2B2F6E',
-    hemiSky: '#6F7DE0', hemiGround: '#1B1F4B', hemiI: 0.52, dir: '#9DB2FF', dirI: 0.45,
+    hemiSky: '#6F7DE0', hemiGround: '#1B1F4B', hemiI: 0.36, dir: '#8296DC', dirI: 0.26,
     sun: '#F4F1D0', cloud: '#4A4F9A', outline: '#0A0B2A', sunSize: 7, glow: 1.0,
     fogNear: 25, fogFar: 140, stars: 1, lantern: 1, fireflies: 1,
     sunPos: [52, 38, -200], dirPos: [5, 10, 7],
@@ -1335,7 +1336,7 @@ function applyEnv(t) {
   stars.visible = cur.stars > 0.01;
   fireflies.material.opacity = cur.fireflies;
   fireflies.visible = cur.fireflies > 0.01;
-  lanternLight.intensity = cur.lantern * 2.4 + G.pulse * 3;
+  lanternLight.intensity = cur.lantern * 1.0 + G.pulse * 2.2;
   lanternGlow.material.opacity = Math.min(1, cur.lantern * 0.9 + G.pulse * 0.6);
   lanternMat.emissiveIntensity = 0.2 + cur.lantern * 1.1;
   // fireflies drift
